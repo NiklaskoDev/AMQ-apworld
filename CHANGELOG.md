@@ -4,6 +4,15 @@ World and userscript share one version. "Client version" is the number the world
 older than that warns that it needs an update. Since 0.2.0 no item or location id has changed, so a newer apworld
 still matches older seeds. Pushing a `vX.Y.Z` tag publishes the newest entry below as a GitHub release.
 
+## [0.12.2] - 2026-12-06
+
+Client version 8 (unchanged). No changes to generation: seeds come out the same as with 0.12.1.
+
+### Fixed
+- Client: with `Guess Time` locked, **Apply to room** never raised the room's guess time after a Progressive Guess
+  Time arrived: it only shortened a timer that was too long and left a shorter one as it was. It now sets the room's
+  guess time to exactly your allowed time. A shorter timer still counts; set it by hand after applying if you want one.
+
 ## [0.12.1] - 2026-11-22
 
 Client version 8 (unchanged). No changes to generation: seeds come out the same as with 0.12.0.
