@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Anime Music Quiz - Archipelago Client
 // @namespace    https://github.com/niklaskodev/amq-apworld
-// @version      0.12.1
+// @version      0.12.2
 // @description  Connects Anime Music Quiz to an Archipelago multiworld. Unaffiliated fan project.
 // @homepageURL  https://github.com/niklaskodev/amq-apworld
 // @supportURL   https://github.com/niklaskodev/amq-apworld/issues
@@ -354,7 +354,7 @@
     if (want.guessTime) {
       const g = s.guessTime;
       if (g && typeof g.standardValue === 'number') {
-        if (guessTimeTop(g) > want.guessTime) { g.randomOn = false; g.standardValue = want.guessTime; } // shorter is fine as it is
+        g.randomOn = false; g.standardValue = want.guessTime; // the full allowed time, so new Progressive Guess Times show up
         done.push('guess time');
       } else manual.push('guess time');
     }
