@@ -354,7 +354,7 @@
     if (want.guessTime) {
       const g = s.guessTime;
       if (g && typeof g.standardValue === 'number') {
-        if (guessTimeTop(g) > want.guessTime) { g.randomOn = false; g.standardValue = want.guessTime; } // shorter is fine as it is
+        g.randomOn = false; g.standardValue = want.guessTime; // the full allowed time, so new Progressive Guess Times show up
         done.push('guess time');
       } else manual.push('guess time');
     }

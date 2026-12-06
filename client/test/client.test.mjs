@@ -614,14 +614,14 @@ test('guess time is ignored unless gated', async () => {
   assert.equal(api.lobbyWish().guessTime, undefined);
 });
 
-test('apply to room shortens a too-long guess time and leaves a shorter one', async () => {
+test('apply to room sets the guess time to the allowed time, shorter or longer', async () => {
   const { api } = await connected({ slot: GT });
   const long = { guessTime: { randomOn: true, standardValue: 20, randomValue: [5, 30] } };
   assert.deepEqual(JSON.parse(JSON.stringify(api.lobbySettingsFor(long, api.lobbyWish()))).done.includes('guess time'), true);
   assert.deepEqual(long.guessTime, { randomOn: false, standardValue: 10, randomValue: [5, 30] });
   const short = { guessTime: { randomOn: false, standardValue: 7 } };
   api.lobbySettingsFor(short, { guessTime: 10 });
-  assert.equal(short.guessTime.standardValue, 7);
+  assert.equal(short.guessTime.standardValue, 10, 'a Progressive Guess Time raises the room timer');
 });
 
 const SP = { gated: ['Song Types', 'Decades', 'Genres', 'Formats', 'Rarity', 'Sample Point'],
