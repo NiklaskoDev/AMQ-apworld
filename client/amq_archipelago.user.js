@@ -146,7 +146,9 @@
     if (S.library.loaded || (L.animeCache && Object.keys(L.animeCache).length)) return 'ready';
     return S.library.asked && Date.now() - S.library.asked < LIBRARY_WAIT ? 'loading' : 'missing';
   }
-  /** Asks AMQ once to load its song library, which the song category checks read. */
+  /** Song categories, and dubs and rebroadcasts the answer results don't flag, come from the song library. */
+  const needsLibrary = () => gated('Song Category') || gated('Dub & Rebroadcast');
+  /** Asks AMQ once to load its song library, which the song category, dub and rebroadcast checks read. */
   function loadLibrary() {
     const L = library();
     if (S.library.asked || !L || typeof L.getCache !== 'function' || libraryState() === 'ready') return;
@@ -155,12 +157,17 @@
   }
   /** The song's category from AMQ's song library, or else from the room when it allows one category for the song's
    *  type. undefined when neither tells: the song counts and its category's checks can't progress. */
-  function categoryOf(s, type) {
+  /** The song's entry in AMQ's song library, or null when the library doesn't know it (or isn't loaded). */
+  function libraryEntryOf(s) {
     try {
       const entry = s.annSongId !== undefined && s.annSongId !== null && library() && library().getCachedAnnSongEntry(s.annSongId);
-      const known = entry && entry.songEntry && LIBRARY_CATEGORIES[entry.songEntry.category];
-      if (known) return known;
-    } catch (e) { /* library not ready */ }
+      return entry && typeof entry === 'object' ? entry : null;
+    } catch (e) { return null; } // library not ready
+  }
+  function categoryOf(s, type) {
+    const entry = libraryEntryOf(s);
+    const known = entry && entry.songEntry && LIBRARY_CATEGORIES[entry.songEntry.category];
+    if (known) return known;
     const set = roomSetting(CATEGORY_SETTINGS[type]);
     const open = set && typeof set === 'object' ? CATEGORIES.filter(c => set[c.toLowerCase()] === true) : [];
     return open.length === 1 ? open[0] : undefined;
@@ -171,10 +178,30 @@
     if (typeof v !== 'number' || !isFinite(v)) return null;
     return SCORE_TIERS.find(t => v >= scoreFloor(t));
   }
-  const flagOf = (s, keys) => keys.map(k => s[k]).find(v => typeof v === 'boolean');
+  /** A yes/no song field as AMQ or AnisongDB may send it: true/false, 1/0 or "true"/"false"; else undefined. */
+  function asFlag(v) {
+    if (typeof v === 'boolean') return v;
+    if (v === 1 || v === 0) return v === 1;
+    if (typeof v === 'string' && /^(true|false|1|0)$/i.test(v.trim())) return /^(true|1)$/i.test(v.trim());
+    return undefined;
+  }
+  const flagOf = (s, keys) => keys.map(k => asFlag(s[k])).find(v => v !== undefined);
+  // the dub and rebroadcast fields' names aren't settled (community scripts read songInfo.dub/rebroadcast, AnisongDB
+  // has isDub/isRebroadcast), so any of dub, isDub, is_dub, ... in any letter case is read
+  const DUB_KEY = /^(is_?)?dub$/i, REBROADCAST_KEY = /^(is_?)?rebroadcast$/i;
+  /** The first readable yes/no field whose name matches `re`, looking through `objs` in order; else undefined. */
+  function flagIn(objs, re) {
+    for (const o of objs) {
+      if (!o || typeof o !== 'object') continue;
+      for (const k of Object.keys(o)) { const v = re.test(k) ? asFlag(o[k]) : undefined; if (v !== undefined) return v; }
+    }
+    return undefined;
+  }
   function extractSong(p) {
     const s = (p && p.songInfo) || {};
     const type = TYPES[s.type] || canon(Object.values(TYPES), s.type);
+    // the answer results first, then AMQ's song library (a dub or rebroadcast is a property of the anime's song)
+    const lib = libraryEntryOf(s), sources = [s, lib, lib && lib.songEntry];
     return {
       type,
       decade: decadeOf(s.vintage),
@@ -185,8 +212,8 @@
       tier: tierOf(s.animeDifficulty),
       category: categoryOf(s, type),
       scoreTier: scoreTierOf(s),
-      dub: flagOf(s, ['isDub', 'dub']),
-      rebroadcast: flagOf(s, ['isRebroadcast', 'rebroadcast']),
+      dub: flagIn(sources, DUB_KEY),
+      rebroadcast: flagIn(sources, REBROADCAST_KEY),
     };
   }
   function ownGamePlayerId() {
@@ -632,7 +659,7 @@
         restoreProg(pick || {});
         S.ready = true;
         S.queued.splice(0).forEach(onItems);
-        if (gated('Song Category')) loadLibrary();
+        if (needsLibrary()) loadLibrary();
         applyTraps();
         flushPending();
         evaluate();
@@ -1097,7 +1124,7 @@
   }
   function onQuizReady() {
     S.game = freshGame(); S.quizSeen = true;
-    if (S.ready && gated('Song Category')) loadLibrary();
+    if (S.ready && needsLibrary()) loadLibrary();
     if (S.ready) save(storeKey('game'), gameSnapshot());
     applyTraps(); render();
   }

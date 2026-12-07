@@ -892,6 +892,34 @@ test('dubs and rebroadcasts: ignored until their pass, then counted toward their
   assert.deepEqual(sentChecks(ws).filter(id => id >= 3400).sort(), [3400, 3402]);
 });
 
+test('dubs and rebroadcasts: read as AMQ and community scripts spell them, or from AMQ\'s song library', async () => {
+  const DUBS = [{ id: 3400, name: 'First Correct Dub', kind: 'dub', key: 'Dub', n: 1, stage: 0 },
+    { id: 3401, name: 'Dub Regular: 3 Correct', kind: 'dub', key: 'Dub', n: 3, stage: 0 },
+    { id: 3402, name: 'First Correct Rebroadcast', kind: 'dub', key: 'Rebroadcast', n: 1, stage: 0 }];
+  const c = await loadClient({ WebSocket: FakeSocket });
+  // the library knows annSongId 21 as a dub (an ANN song entry, as getCachedAnnSongEntry returns it)
+  const lib = c.sandbox.libraryCacheHandler = { animeCache: {}, asked: 0, getCache(done) { lib.asked++; lib.animeCache[1] = {}; done(); },
+    getCachedAnnSongEntry: id => (id === 21 ? { annSongId: 21, dub: true, rebroadcast: false, songEntry: { category: 4 } } : undefined) };
+  c.api.connect('ws://test:1', 'Me', '');
+  await tick();
+  const ws = handshake(c, { slot: { gated: [...ALL_GATES, 'Dub & Rebroadcast'], checks: [...CHECKS, ...DUBS] } });
+  const { fire, S } = c;
+  assert.equal(lib.asked, 1, 'asks AMQ to load its song library when dubs and rebroadcasts are locked');
+  ws.server([{ cmd: 'ReceivedItems', index: 4, items: items(['Dub Pass', 'Rebroadcast Pass']) }]);
+  sentChecks(ws);
+  fire('answer results', answer({ extra: { dub: true, rebroadcast: false } })); // songInfo.dub, as community scripts read it
+  assert.match(S.lastSong, /dub → counted/);
+  assert.deepEqual(sentChecks(ws).filter(id => id >= 3400), [3400]);
+  fire('answer results', answer({ extra: { dub: 1, rebroadcast: 0 } })); // 1/0 count as yes/no
+  assert.match(S.lastSong, /dub → counted/);
+  fire('answer results', answer({ extra: { annSongId: 21 } })); // not in the answer results: from the library
+  assert.match(S.lastSong, /dub → counted/);
+  assert.deepEqual(sentChecks(ws).filter(id => id >= 3400), [3401]);
+  fire('answer results', answer({ extra: { dub: false, rebroadcast: 'true' } }));
+  assert.deepEqual(sentChecks(ws).filter(id => id >= 3400), [3402]);
+  assert.equal(S.log.filter(l => /dubs and rebroadcasts/.test(l)).length, 0, 'every song was readable: no warning');
+});
+
 // ---------- quick draw, year collector, nexus ----------
 test('quick draw: answers locked in with Enter soon after the song starts count, slow or unsent ones do not', async () => {
   const QUICK = [{ id: 3500, name: 'Quick Draw: 2 Correct within 5s', kind: 'quick', n: 2, secs: 5, stage: 0 },

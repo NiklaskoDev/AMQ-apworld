@@ -111,9 +111,11 @@ The client listens to AMQ's in-page events (`answer results`, `quiz ready`, `qui
 `songInfo.annSongId` up in AMQ's song library (`libraryCacheHandler.getCachedAnnSongEntry(id).songEntry.category`:
 1 Instrumental, 2 Chanting, 3 Character, 4 Standard, as two community userscripts read it), which it asks AMQ to
 load with `libraryCacheHandler.getCache`; for a song the library doesn't know, a room that allows only one category for
-its song type settles it. Anime Score and Dub & Rebroadcast read `animeScore` and `isDub`/`isRebroadcast`; those
-song fields have not been checked against the live site yet, so the client accepts a few spellings and falls back
-to counting songs when it can't read them. Their room
+its song type settles it. Anime Score reads `animeScore`; Dub & Rebroadcast reads
+`dub`/`rebroadcast` (as community userscripts read the answer results; `isDub`, `is_dub` and the like work too, as do
+1/0 and "true"/"false"), and the song library's entry for the song when the answer results don't have them. Those
+song fields have not been checked against the live site yet, so the client falls back to counting songs when it
+can't read them. Their room
 settings (`openingCategories`/`endingCategories`/`insertCategories`, `animeScore`, and `dubSongs`/`rebroadcastSongs` in
 `modifiers`) and `answeringMode` (1 Typing, 2 Mix, 3 Multiple Choice) match a real room's `hostModal.getSettings(true)`.
 For the room settings (and the room's guess time) it uses `lobby.settings`, `hostModal.getSettings`/`changeSettings` and

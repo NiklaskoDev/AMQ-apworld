@@ -59,7 +59,7 @@ export function answer({ type = 1, year = 2005, season = 'Spring', format = 'TV'
       type, typeNumber: 1, vintage: `${season} ${year}`, animeType: format, animeDifficulty: difficulty,
       animeGenre: genres, animeTags: [], animeNames: { english: 'Placeholder', romaji: 'Placeholder' },
       songName: 'Placeholder', artist: 'Placeholder', altAnimeNames: [], altAnimeNamesAnswers: [],
-      ...extra, // fields only some tests send (songCategory, animeScore, isDub, isRebroadcast)
+      ...extra, // fields only some tests send (songCategory, animeScore, dub, isDub, ...)
     },
     players: [
       { gamePlayerId: 0, correct, score: scores[0], listStatus },
